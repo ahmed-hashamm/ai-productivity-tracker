@@ -459,7 +459,8 @@ class ProductivityTrackerApp:
         try:
             import uvicorn
             config = uvicorn.Config(
-                "api.main:app", host=API_HOST, port=API_PORT, log_level="warning"
+                "api.main:app", host=API_HOST, port=API_PORT, log_level="warning",
+                log_config=None
             )
             self.api_server = uvicorn.Server(config)
             self.api_thread = Thread(target=self.api_server.run, daemon=True)
