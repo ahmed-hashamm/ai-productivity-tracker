@@ -6,6 +6,7 @@ Built for a professor who wanted to monitor her computer usage and get alerts.
 A FastAPI backend and React dashboard add trends, KPIs and forecast alerts.
 
 ![Dashboard](docs/dashboard.png)
+![Dashboard Charts](docs/charts.png)
 
 ## How it works
 
@@ -29,46 +30,59 @@ tkinter tracker -> SQLite (WAL) -> FastAPI -> React dashboard
 Window titles stay in the local SQLite database (used for categorizing) and are never
 returned by the API. The API requires a key (`x-api-key`). The dashboard is intended for local, single-user use.
 
-## Run it
+## Installation & Usage (Step-by-Step)
 
-### Download Windows Release (no Python or Node required)
+### Option 1: Download & Install (Recommended — no Python or Node.js required)
 
-Download `AIProductivityTracker-Setup.exe` (installer) or `AIProductivityTracker-win64.zip` (portable) from the **Releases** page on GitHub. Your local database and API key are stored in `%LOCALAPPDATA%\AIProductivityTracker\data`.
+1. **Download**: Go to the [Releases](https://github.com/ahmed-hashamm/ai-productivity-tracker/releases) page on GitHub and download either:
+   - **`AIProductivityTracker-Setup.exe`** (Windows installer with Start Menu & Desktop shortcuts), or
+   - **`AIProductivityTracker-win64.zip`** (portable version — just unzip anywhere).
+2. **Install & Launch**:
+   - If using the installer, run `AIProductivityTracker-Setup.exe`, follow the setup wizard, and launch **AI Productivity Tracker** from the Start Menu or Desktop shortcut.
+   - If using the portable zip, extract the folder and double-click `AIProductivityTracker.exe`.
+3. **Track Automatically**: Leave the desktop window open while you work. It samples your active window every 5 seconds and stores data locally in `%LOCALAPPDATA%\AIProductivityTracker\data\productivity.db`.
+4. **Open the Web Dashboard**: Click **Open Dashboard** in the top-right corner of the desktop window. Your browser opens `http://127.0.0.1:8000/` already signed in (an API key is auto-generated for you in `%LOCALAPPDATA%\AIProductivityTracker\data\.api_key`).
+5. **Explore & Customize**:
+   - Switch between **24 hours**, **7 days**, and **30 days** to inspect KPIs, category distribution, daily trends, and usage patterns.
+   - Use the dropdown in **Top Applications** to recategorize any app across all past and future sessions.
+   - If you spend **120+ continuous minutes** on Social Media or **90+ continuous minutes** working without a break, an on-screen desktop alert will remind you to pause or take a rest.
 
-To publish a new release from GitHub Actions (`.github/workflows/release.yml`):
+### Option 2: Run from Source (Windows)
+
+1. **Clone the repository**:
+   ```powershell
+   git clone https://github.com/ahmed-hashamm/ai-productivity-tracker.git
+   cd ai-productivity-tracker
+   ```
+2. **Launch with one click**:
+   Double-click `start.bat` (or run `.\start.bat` in PowerShell). It automatically creates `.venv`, installs dependencies, builds the React dashboard, starts the background API server, and opens the desktop tracker.
+3. **Click Open Dashboard** in the desktop window to view the web UI.
+
+<details>
+<summary>Manual developer setup, demo data, Docker, and building releases</summary>
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-### One-click Windows app (from source)
-
-Double-click `start.bat` (or run `.\start.bat` in PowerShell). It sets up `.venv`, builds the React dashboard if needed, auto-generates a local API key in `data/.api_key`, starts the background API server on `http://127.0.0.1:8000`, and opens the desktop tracker. Click **Open Dashboard** in the window to launch the web dashboard pre-authenticated.
-
-### Manual developer setup
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements-tracker.txt
 python scripts/migrate.py
 python scripts/backfill_categories.py
 python main.py                                   # tracker + built-in API on port 8000
 ```
 
-To run the API and Vite dev server separately (for frontend development):
+Run the API and Vite dev server separately for frontend development:
 
 ```powershell
 $env:TRACKER_API_KEY="changeme"; uvicorn api.main:app --reload
 cd dashboard; npm install; npm run dev           # http://localhost:5173
 ```
 
-Demo data: `python scripts/seed_demo_data.py`, then set `$env:TRACKER_DB="data/demo.db"`.
-Tests: `python -m pytest -q`. Docker: `docker compose up --build`.
+- **Demo data**: `python scripts/seed_demo_data.py`, then set `$env:TRACKER_DB="data/demo.db"`.
+- **Tests**: `python -m pytest -q`.
+- **Build Windows release locally**: `.\scripts\build_release.ps1` (or push a `v*` tag to trigger `.github/workflows/release.yml`).
+- **Docker**: `docker compose up --build` (Note: the `win32gui` desktop tracker is Windows-only and runs on the desktop, not in Docker; SQLite WAL on mounted Windows volumes can cause lock errors, so native execution is recommended on Windows).
 
-### Docker notes
-
-- The tracker uses `win32gui`, so it is **Windows-only and runs on the desktop, not in Docker**. Only the API and dashboard are containerized.
-- SQLite in WAL mode on a Docker Desktop volume from Windows can cause lock errors. If that happens, run the API natively and keep Docker as the reproducible setup (the demo database works fine either way).
+</details>
 
 ## Performance
 

@@ -198,7 +198,7 @@ export default function App() {
               <section className="card span-5">
                 <div className="card-head">
                   <h2>Usage Patterns</h2>
-                  <span className="card-tag">K-Means clusters</span>
+                  {/* <span className="card-tag">K-Means Clusters</span> */}
                 </div>
                 <Patterns patterns={data.patterns} />
               </section>
