@@ -1,30 +1,14 @@
-import sqlite3
-import time
-from modules.cluster_activities import cluster_activities
-import pandas as pd
-import time
-def categorize_time_usage():
+from modules.cluster_activities import load_activity_data
+
+
+def categorize_time_usage(days=1):             # today, to match the daily thresholds
     try:
-        df = cluster_activities()
+        df = load_activity_data(days)
         if df.empty:
-            return {"No Data": 0}  # Return default if no data
-            
-        categories = {
-            "Social Media": ["chrome.exe", "msedge.exe", "firefox.exe","opera.exe"],
-            "Productivity": ["code.exe", "pycharm.exe", "winword.exe"],
-            "Entertainment": ["spotify.exe", "vlc.exe", "youtube.exe"],
-            "Other": []
-        }
-        
-        results = {}
-        for app, group in df.groupby("app"):
-            duration = len(group) * 5 / 60  # Convert to minutes
-            category = next((cat for cat, apps in categories.items() 
-                          if app.lower() in [a.lower() for a in apps]), "Other")
-            results[category] = results.get(category, 0) + duration
-            
-        return results if results else {"No Activities": 0}
-        
+            return {"No Data": 0}
+        df["category"] = df["category"].fillna("Other")
+        minutes = df.groupby("category").size() * 5 / 60    # 5 seconds per sample
+        return minutes.round(1).to_dict()
     except Exception as e:
         print(f"Error in categorize_time_usage: {e}")
         return {"Error": 0}

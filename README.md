@@ -1,180 +1,81 @@
-# AI Productivity Tracker 🚀
+# AI Productivity Tracker
 
-A Python-based desktop application that monitors your activity in real-time and provides intelligent insights into your productivity patterns. This tool tracks active applications and windows, analyzes how you spend your time, and generates AI-powered feedback to help you optimize your workflow.
+Windows desktop app that tracks which applications you use, sorts the time into
+Productivity, Social Media, Entertainment and Other, and gives feedback on your habits.
+Built for a professor who wanted to monitor her computer usage and get alerts.
+A FastAPI backend and React dashboard add trends, KPIs and forecast alerts.
 
-## Features ✨
+![Dashboard](docs/dashboard.png)
 
-- **Real-Time Activity Monitoring**: Automatically tracks active applications and windows as you work
-- **Time Usage Analytics**: Detailed breakdown of how you spend your time across different applications
-- **AI-Powered Insights**: Intelligent analysis and recommendations to optimize your productivity
-- **Workflow Optimization**: Personalized feedback to help you work more efficiently
-- **Privacy-Focused**: Runs locally on your machine with full control over your data
-- **Cross-Platform Support**: Works on Windows, macOS, and Linux
+## How it works
 
-## Installation 📦
+tkinter tracker -> SQLite (WAL) -> FastAPI -> React dashboard
 
-### Prerequisites
+- The tracker samples the foreground window every 5 seconds (Windows only).
+- Categories come from the app name; for browsers, from the window title.
+  Any app can be recategorized from the dashboard, and the change applies to past data too.
+- K-Means (`scikit-learn`) groups activity by hour of day and app frequency (standardized with `StandardScaler`) to surface daily usage patterns.
 
-- Python 3.8 or higher
-- pip (Python package manager)
+## KPIs and alerts
 
-### Setup
+- Productivity ratio = productive time / (productive + distracting time)
+- Longest focus = longest run of Productivity samples with no other category
+- Forecast alert = linear trend over daily totals; warns when a limit is projected
+  to be crossed within 3 days. Limit: 120 min/day of Social Media.
+- Desktop popup alerts = non-blocking topmost notification in the desktop tracker when continuous Social Media exceeds 120 minutes, or continuous Productivity exceeds 90 minutes (rest reminder).
 
-1. Clone the repository:
-```bash
-git clone https://github.com/ahmed-hashamm/ai-productivity-tracker.git
-cd ai-productivity-tracker
+## Privacy
+
+Window titles stay in the local SQLite database (used for categorizing) and are never
+returned by the API. The API requires a key (`x-api-key`). The dashboard is intended for local, single-user use.
+
+## Run it
+
+### Download Windows Release (no Python or Node required)
+
+Download `AIProductivityTracker-Setup.exe` (installer) or `AIProductivityTracker-win64.zip` (portable) from the **Releases** page on GitHub. Your local database and API key are stored in `%LOCALAPPDATA%\AIProductivityTracker\data`.
+
+To publish a new release from GitHub Actions (`.github/workflows/release.yml`):
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-2. Create a virtual environment (recommended):
-```bash
-python -m venv venv
+### One-click Windows app (from source)
+
+Double-click `start.bat` (or run `.\start.bat` in PowerShell). It sets up `.venv`, builds the React dashboard if needed, auto-generates a local API key in `data/.api_key`, starts the background API server on `http://127.0.0.1:8000`, and opens the desktop tracker. Click **Open Dashboard** in the window to launch the web dashboard pre-authenticated.
+
+### Manual developer setup
+
+```powershell
+pip install -r requirements-tracker.txt
+python scripts/migrate.py
+python scripts/backfill_categories.py
+python main.py                                   # tracker + built-in API on port 8000
 ```
 
-3. Activate the virtual environment:
-   - **Windows**: `venv\Scripts\activate`
-   - **macOS/Linux**: `source venv/bin/activate`
+To run the API and Vite dev server separately (for frontend development):
 
-4. Install dependencies:
-```bash
-pip install -r requirements.txt
+```powershell
+$env:TRACKER_API_KEY="changeme"; uvicorn api.main:app --reload
+cd dashboard; npm install; npm run dev           # http://localhost:5173
 ```
 
-## Usage 🎯
+Demo data: `python scripts/seed_demo_data.py`, then set `$env:TRACKER_DB="data/demo.db"`.
+Tests: `python -m pytest -q`. Docker: `docker compose up --build`.
 
-### Running the Application
+### Docker notes
 
-```bash
-python main.py
-```
+- The tracker uses `win32gui`, so it is **Windows-only and runs on the desktop, not in Docker**. Only the API and dashboard are containerized.
+- SQLite in WAL mode on a Docker Desktop volume from Windows can cause lock errors. If that happens, run the API natively and keep Docker as the reproducible setup (the demo database works fine either way).
 
-The application will start monitoring your activity and can be configured through the GUI.
+## Performance
 
-### Configuration
+Indexing `timestamp` (`idx_act_ts`) cut a 7-day summary query from ~156.1 ms (`SCAN activities`) to ~103.1 ms (`SEARCH activities USING INDEX idx_act_ts`) on 1M synthetic rows (`scripts/benchmark.py`).
 
-Configuration options can be adjusted through the application settings:
-- Monitoring interval
-- Applications to track/ignore
-- Data retention period
-- AI analysis frequency
+## Limitations
 
-## How It Works 🔍
-
-1. **Activity Detection**: The application monitors your currently active window and application
-2. **Data Collection**: Time spent in each application is recorded with timestamps
-3. **Analysis**: Your usage patterns are analyzed to identify productivity trends
-4. **AI Insights**: Machine learning models generate personalized recommendations
-5. **Reporting**: Visual reports and insights are displayed in the dashboard
-
-## Project Structure 📁
-
-```
-ai-productivity-tracker/
-├── main.py              # Application entry point
-├── requirements.txt     # Project dependencies
-├── README.md           # This file
-├── src/
-│   ├── tracker/        # Core tracking functionality
-│   ├── analyzer/       # Data analysis and AI insights
-│   ├── ui/             # User interface components
-│   └── utils/          # Utility functions
-└── tests/              # Unit and integration tests
-```
-
-## Dependencies 📚
-
-Key dependencies include:
-- **GUI Framework**: tkinter (built-in) or PyQt5
-- **Activity Monitoring**: Platform-specific libraries
-- **Data Analysis**: pandas, numpy
-- **AI/ML**: scikit-learn, transformers
-- **Data Storage**: SQLite or similar
-
-See `requirements.txt` for the complete list and versions.
-
-## Privacy & Security 🔒
-
-- **Local Processing**: All data is processed on your machine
-- **No Cloud Upload**: Activity data never leaves your device without explicit consent
-- **Encrypted Storage**: Sensitive data is encrypted when stored
-- **Open Source**: Full transparency - review the code yourself
-
-## Contributing 🤝
-
-Contributions are welcome! Here's how you can help:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-Please ensure:
-- Your code follows PEP 8 style guidelines
-- You add tests for new functionality
-- You update documentation as needed
-
-## Development 💻
-
-### Setting up Development Environment
-
-```bash
-pip install -r requirements-dev.txt
-```
-
-### Running Tests
-
-```bash
-pytest tests/
-```
-
-### Building Distribution
-
-```bash
-python setup.py sdist bdist_wheel
-```
-
-## Troubleshooting 🛠️
-
-**Issue: Application won't start**
-- Ensure Python 3.8+ is installed: `python --version`
-- Reinstall dependencies: `pip install -r requirements.txt --force-reinstall`
-
-**Issue: Activity not being tracked**
-- Check that the application has necessary permissions
-- On macOS/Linux, you may need to grant accessibility permissions
-- Verify no conflicting software is running
-
-**Issue: Poor AI recommendations**
-- Ensure sufficient data has been collected (at least 1-2 weeks of usage)
-- Check that applications are correctly identified
-
-## License 📄
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support 💬
-
-- 📖 **Documentation**: Check the [wiki](https://github.com/ahmed-hashamm/ai-productivity-tracker/wiki)
-- 🐛 **Issues**: Report bugs or suggest features on [GitHub Issues](https://github.com/ahmed-hashamm/ai-productivity-tracker/issues)
-- 💡 **Discussions**: Join the conversation on [GitHub Discussions](https://github.com/ahmed-hashamm/ai-productivity-tracker/discussions)
-
-## Roadmap 🗺️
-
-Planned features for future releases:
-- [ ] Cloud synchronization (optional)
-- [ ] Mobile app companion
-- [ ] Advanced goal-setting and tracking
-- [ ] Team collaboration features
-- [ ] Integration with popular productivity tools
-- [ ] Advanced visualization and reporting
-
-## Acknowledgments 🙏
-
-Thanks to the open-source community and all contributors who help improve this project.
-
----
-
-**Made with ❤️ by Ahmed Hasham**
-
-[GitHub](https://github.com/ahmed-hashamm) • [Twitter](https://twitter.com) • [Email](mailto:your-email@example.com)
+Windows only. Categories are keyword-based and need tuning per user.
+The forecast is a simple linear trend, and today's partial total lowers it slightly.
+K-Means clustering surfaces usage patterns by hour and app frequency; it does not assign app categories.

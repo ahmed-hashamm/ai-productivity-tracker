@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      TRACKER_API_KEY: ${TRACKER_API_KEY}
+      TRACKER_DB: /data/productivity.db
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+  dashboard:
+    build: ./dashboard
+    ports: ["5173:80"]
+    depends_on: [api]
+
